@@ -4,9 +4,11 @@
     <title>Planning Poker</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
     <style>
-        body { font-family: sans-serif; margin: 20px; }
-        button { padding: 10px 20px; font-size: 16px; cursor: pointer; margin: 5px; }
-        .reveal-btn { background-color: #e0e0e0; border: 1px solid #999; }
+        body { font-family: sans-serif; margin: 20px; color: #333; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; margin: 5px; border: 1px solid #ccc; background: #fff; }
+        button:hover { background: #f0f0f0; }
+        .reveal-btn { background-color: #e0e0e0; font-weight: bold; }
+        input { padding: 8px; margin-bottom: 20px; border: 1px solid #ccc; width: 200px; }
     </style>
 </head>
 <body>
@@ -15,6 +17,7 @@
     
     <h3>Select a Story Size:</h3>
     <div id="cards">
+        <button onclick="sendVote(0.5)">0.5</button>
         <button onclick="sendVote(1)">1</button>
         <button onclick="sendVote(2)">2</button>
         <button onclick="sendVote(3)">3</button>
