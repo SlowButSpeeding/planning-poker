@@ -1,18 +1,19 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Magic Planning Poker</title>
+    <title>Planning Poker</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
     <style>
-        button { padding: 10px 20px; font-size: 18px; cursor: pointer; border-radius: 8px; }
-        .coffee { background-color: #f4a460; }
+        body { font-family: sans-serif; margin: 20px; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; margin: 5px; }
+        .reveal-btn { background-color: #e0e0e0; border: 1px solid #999; }
     </style>
 </head>
 <body>
-    <h1>🃏 Magic Planning Poker</h1>
-    <input id="username" placeholder="Write your name here...">
+    <h1>Planning Poker</h1>
+    <input id="username" placeholder="Enter name">
     
-    <h3>Pick a card:</h3>
+    <h3>Select a Story Size:</h3>
     <div id="cards">
         <button onclick="sendVote(1)">1</button>
         <button onclick="sendVote(2)">2</button>
@@ -20,19 +21,18 @@
         <button onclick="sendVote(5)">5</button>
         <button onclick="sendVote(8)">8</button>
         <button onclick="sendVote(13)">13</button>
-        <button class="coffee" onclick="sendVote('☕')">☕ (Break?)</button>
     </div>
 
     <hr>
-    <button onclick="reveal()" style="background-color: #90ee90;">✨ Reveal Everything!</button>
-    <button onclick="reset()">🗑️ Clear for next story</button>
+    <button class="reveal-btn" onclick="reveal()">Reveal Votes</button>
+    <button onclick="reset()">Clear Board</button>
 
     <div id="results"></div>
 
     <script>
         var socket = io();
         function sendVote(val) {
-            const user = document.getElementById('username').value || 'Secret Voter';
+            const user = document.getElementById('username').value || 'User';
             socket.emit('submit_vote', {user: user, vote: val});
         }
         function reveal() { socket.emit('reveal_votes'); }
@@ -46,9 +46,9 @@
                     list += `<li><b>${person}:</b> ${data.votes[person]}</li>`;
                 }
                 list += "</ul>";
-                res.innerHTML = `<h3>Results:</h3>${list}<h4>Average Score: ${data.average}</h4>`;
+                res.innerHTML = `<h3>Results:</h3>${list}<h4>Average: ${data.average}</h4>`;
             } else {
-                res.innerHTML = "<h3>Who has voted?</h3>" + data.voters.join(', ');
+                res.innerHTML = "<h3>Pending Votes:</h3>" + data.voters.join(', ');
             }
         });
     </script>
