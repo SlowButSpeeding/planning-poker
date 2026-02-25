@@ -1,36 +1,140 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Planning Poker</title>
+    <title>Waystar Planning Poker</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
     <style>
-        body { font-family: sans-serif; margin: 20px; color: #333; }
-        button { padding: 10px 20px; font-size: 16px; cursor: pointer; margin: 5px; border: 1px solid #ccc; background: #fff; }
-        button:hover { background: #f0f0f0; }
-        .reveal-btn { background-color: #e0e0e0; font-weight: bold; }
-        input { padding: 8px; margin-bottom: 20px; border: 1px solid #ccc; width: 200px; }
+        /* Waystar-Inspired Design System */
+        :root {
+            --waystar-navy: #002d72;
+            --waystar-blue: #0072ce;
+            --waystar-light-blue: #e6f1f8;
+            --waystar-grey: #f4f7f9;
+            --text-dark: #333333;
+        }
+
+        body { 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            margin: 0; 
+            padding: 40px; 
+            background-color: var(--waystar-grey);
+            color: var(--text-dark);
+            line-height: 1.6;
+        }
+
+        h1 { color: var(--waystar-navy); font-weight: 700; margin-top: 0; }
+        h3 { color: var(--waystar-navy); font-size: 1.1rem; margin-top: 30px; }
+
+        input { 
+            padding: 12px; 
+            border: 1px solid #ccc; 
+            border-radius: 4px; 
+            width: 250px; 
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+
+        /* Card Buttons */
+        .card-container { display: flex; flex-wrap: wrap; gap: 10px; }
+        
+        .card-btn { 
+            width: 60px;
+            height: 80px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer; 
+            border: 2px solid var(--waystar-blue); 
+            background: #fff; 
+            color: var(--waystar-blue);
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .card-btn:hover { 
+            background: var(--waystar-blue); 
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        /* Action Buttons */
+        .controls { margin-top: 40px; border-top: 1px solid #ddd; padding-top: 20px; }
+        
+        .btn-primary { 
+            background-color: var(--waystar-navy); 
+            color: white; 
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            color: var(--waystar-navy);
+            border: 1px solid var(--waystar-navy);
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        /* Results Area */
+        #results { 
+            margin-top: 30px; 
+            padding: 20px; 
+            background: #fff; 
+            border-radius: 8px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1); 
+            max-width: 400px;
+        }
+        
+        .voter-tag {
+            display: inline-block;
+            background: var(--waystar-light-blue);
+            color: var(--waystar-navy);
+            padding: 5px 12px;
+            border-radius: 20px;
+            margin: 5px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .average-display {
+            font-size: 2rem;
+            color: var(--waystar-blue);
+            font-weight: bold;
+        }
     </style>
 </head>
 <body>
     <h1>Planning Poker</h1>
-    <input id="username" placeholder="Enter name">
+    <input id="username" placeholder="Enter your name">
     
-    <h3>Select a Story Size:</h3>
-    <div id="cards">
-        <button onclick="sendVote(0.5)">0.5</button>
-        <button onclick="sendVote(1)">1</button>
-        <button onclick="sendVote(2)">2</button>
-        <button onclick="sendVote(3)">3</button>
-        <button onclick="sendVote(5)">5</button>
-        <button onclick="sendVote(8)">8</button>
-        <button onclick="sendVote(13)">13</button>
+    <h3>Select a Story Size</h3>
+    <div class="card-container">
+        <button class="card-btn" onclick="sendVote(0.5)">0.5</button>
+        <button class="card-btn" onclick="sendVote(1)">1</button>
+        <button class="card-btn" onclick="sendVote(2)">2</button>
+        <button class="card-btn" onclick="sendVote(3)">3</button>
+        <button class="card-btn" onclick="sendVote(5)">5</button>
+        <button class="card-btn" onclick="sendVote(8)">8</button>
+        <button class="card-btn" onclick="sendVote(13)">13</button>
     </div>
 
-    <hr>
-    <button class="reveal-btn" onclick="reveal()">Reveal Votes</button>
-    <button onclick="reset()">Clear Board</button>
+    <div class="controls">
+        <button class="btn-primary" onclick="reveal()">Reveal Votes</button>
+        <button class="btn-secondary" onclick="reset()">Clear Board</button>
+    </div>
 
-    <div id="results"></div>
+    <div id="results">
+        <h3>Status</h3>
+        <div id="status-content">Waiting for votes...</div>
+    </div>
 
     <script>
         var socket = io();
@@ -42,16 +146,17 @@
         function reset() { socket.emit('reset_votes'); }
 
         socket.on('update_status', function(data) {
-            let res = document.getElementById('results');
+            let res = document.getElementById('status-content');
             if (data.reveal) {
-                let list = "<ul>";
+                let list = "<ul style='list-style:none; padding:0;'>";
                 for (let person in data.votes) {
-                    list += `<li><b>${person}:</b> ${data.votes[person]}</li>`;
+                    list += `<li style='margin-bottom:8px;'><strong>${person}:</strong> ${data.votes[person]}</li>`;
                 }
                 list += "</ul>";
-                res.innerHTML = `<h3>Results:</h3>${list}<h4>Average: ${data.average}</h4>`;
+                res.innerHTML = `<h3>Final Results</h3>${list}<hr><div style='margin-top:10px;'>Average Score:</div><div class='average-display'>${data.average}</div>`;
             } else {
-                res.innerHTML = "<h3>Pending Votes:</h3>" + data.voters.join(', ');
+                let tags = data.voters.map(v => `<span class="voter-tag">${v}</span>`).join('');
+                res.innerHTML = `<div>Who has voted:</div><div style='margin-top:10px;'>${tags || 'No votes yet'}</div>`;
             }
         });
     </script>
